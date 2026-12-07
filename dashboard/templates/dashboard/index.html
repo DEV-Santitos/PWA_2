@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block titulo %}Dashboard{% endblock %}
+{% block contenido %}
+<h2 class="mb-4">Dashboard</h2>
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card bg-body shadow-sm"><div class="card-body">
+            <h6 class="text-muted">Productos activos</h6><h2>{{ total_productos }}</h2>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-body shadow-sm"><div class="card-body">
+            <h6 class="text-muted">Agotados</h6><h2 class="text-danger">{{ agotados }}</h2>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-body shadow-sm"><div class="card-body">
+            <h6 class="text-muted">Sugeridos de compra (30 días)</h6><h2 class="text-warning">{{ sugeridos|length }}</h2>
+        </div></div>
+    </div>
+</div>
+
+<div class="card bg-body shadow-sm mb-4">
+    <div class="card-body">
+        <h5>Piezas vendidas por producto (últimos 30 días)</h5>
+        <canvas id="graficaVentas" height="100"></canvas>
+    </div>
+</div>
+
+{% if sugeridos %}
+<div class="card bg-body shadow-sm">
+    <div class="card-body">
+        <h5>Sugerido de compra</h5>
+        <table class="table">
+            <thead><tr><th>Producto</th><th>Vendidas (periodo)</th><th>Restantes</th><th>% restante</th></tr></thead>
+            <tbody>
+            {% for s in sugeridos %}
+                <tr>
+                    <td>{{ s.producto.nombre }}</td>
+                    <td>{{ s.piezas_vendidas_periodo }}</td>
+                    <td>{{ s.piezas_restantes }}</td>
+                    <td class="text-danger fw-bold">{{ s.porcentaje_restante }}%</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+fetch("{% url 'dashboard:grafica_data' %}")
+    .then(r => r.json())
+    .then(data => {
+        new Chart(document.getElementById('graficaVentas'), {
+            type: 'pie',
+            data: {
+                labels: data.labels,
+                datasets: [{ data: data.valores, backgroundColor: ['#dc3545','#fd7e14','#ffc107','#198754','#0dcaf0','#6f42c1','#20c997'] }]
+            }
+        });
+    });
+</script>
+{% endblock %}

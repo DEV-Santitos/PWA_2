@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block titulo %}Acceso Propietario{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-center">
+<div class="card shadow-sm mt-5" style="max-width:400px;width:100%;">
+    <div class="card-body p-4">
+        <h4 class="mb-4 text-center">Acceso Propietario</h4>
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="mb-3">
+                    <label class="form-label">{{ field.label }}</label>
+                    {{ field }}
+                </div>
+            {% endfor %}
+            {% for error in form.non_field_errors %}<div class="text-danger small mb-2">{{ error }}</div>{% endfor %}
+            <button class="btn btn-danger w-100">Entrar</button>
+        </form>
+    </div>
+</div>
+</div>
+{% endblock %}

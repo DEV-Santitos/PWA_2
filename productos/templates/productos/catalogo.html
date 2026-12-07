@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block titulo %}Catálogo{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h2 class="mb-0">Nuestros Dulces</h2>
+    <input id="buscar" type="search" class="form-control form-control-sm" placeholder="Buscar dulce…" style="max-width:220px;">
+    <div>
+        <button id="btn-offline" class="btn btn-sm btn-outline-danger" hidden>
+            <i class="bi bi-download"></i> Guardar catálogo sin conexión
+        </button>
+        <span id="offline-estado" class="small text-muted ms-2"></span>
+    </div>
+</div>
+<div class="row g-4">
+    {% for p in productos %}
+    <div class="col-6 col-md-4 col-lg-3 prod" data-nombre="{{ p.nombre }}" data-precio="{{ p.precio_venta_pieza }}" data-disponible="{% if p.estatus == 'CON_EXISTENCIA' %}1{% else %}0{% endif %}">
+        <div class="card h-100 shadow-sm">
+            {% if p.foto %}
+                <img src="{{ p.foto.url }}" class="card-img-top" style="height:160px;object-fit:cover;" alt="{{ p.nombre }}">
+            {% else %}
+                <div class="bg-secondary-subtle d-flex align-items-center justify-content-center" style="height:160px;">
+                    <i class="bi bi-image fs-1 text-secondary"></i>
+                </div>
+            {% endif %}
+            <div class="card-body d-flex flex-column">
+                <h6 class="card-title">{{ p.nombre }}</h6>
+                <p class="mb-1 fw-bold text-danger">${{ p.precio_venta_pieza }} c/u</p>
+                <p class="small text-muted mb-2">{{ p.cantidad_piezas }} piezas disponibles</p>
+                <div class="d-flex align-items-center gap-2 mt-auto">
+                    <span class="badge rounded-pill bg-{{ p.color_estatus }}">&nbsp;</span>
+                    <span class="small">{{ p.get_estatus_display }}</span>
+                </div>
+                {% if p.estatus == 'CON_EXISTENCIA' %}
+                <form method="post" action="{% url 'ventas:agregar_al_carrito' p.id %}" class="d-flex mt-2 gap-2">
+                    {% csrf_token %}
+                    <input type="number" name="cantidad" value="1" min="1" max="{{ p.cantidad_piezas }}" class="form-control form-control-sm" style="width:70px;">
+                    <button class="btn btn-sm btn-danger flex-grow-1">Agregar</button>
+                </form>
+                {% else %}
+                <button class="btn btn-sm btn-secondary mt-2" disabled>No disponible</button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <p class="text-muted">Aún no hay productos registrados.</p>
+    {% endfor %}
+</div>
+<p id="sin-resultados" class="text-muted mt-3" hidden>Ningún dulce coincide con la búsqueda.</p>
+{% endblock %}
+{% block extra_js %}
+<script>
+// Búsqueda en el catálogo. También recibe lo que otra app comparte (Web Share Target):
+// el texto compartido llega en ?text= / ?title= y filtra los dulces que menciona.
+(function () {
+    const buscar = document.getElementById('buscar');
+    const tarjetas = [...document.querySelectorAll('.prod')];
+    function filtrar() {
+        const q = buscar.value.trim().toLowerCase();
+        let visibles = 0;
+        tarjetas.forEach(function (t) {
+            const n = t.dataset.nombre.toLowerCase();
+            const ok = !q || n.includes(q) || q.includes(n);
+            t.hidden = !ok;
+            if (ok) visibles++;
+        });
+        document.getElementById('sin-resultados').hidden = visibles > 0 || !q;
+    }
+    buscar.addEventListener('input', filtrar);
+
+    const params = new URLSearchParams(location.search);
+    const compartido = (params.get('text') || params.get('title') || '').trim();
+    if (compartido) {
+        buscar.value = compartido.slice(0, 80);
+        history.replaceState(null, '', location.pathname);   // no reaplicar al recargar
+        filtrar();
+        Toolbar.toast('Mostrando lo que compartieron contigo');
+    }
+
+    // Lo que copian y comparten los botones de la barra: los dulces disponibles que se ven ahora.
+    window.contenidoCompartible = function () {
+        const lineas = tarjetas
+            .filter(function (t) { return !t.hidden && t.dataset.disponible === '1'; })
+            .map(function (t) { return '• ' + t.dataset.nombre + ' — $' + t.dataset.precio + ' c/u'; });
+        return {
+            title: 'Catálogo de Dulces',
+            text: ['🍬 Catálogo de Dulces'].concat(lineas).join('\n'),
+            url: location.origin + PWA_URLS.catalogo,
+        };
+    };
+})();
+</script>
+<script>
+// Background Fetch: el navegador descarga fotos y catálogo aunque cierres la app.
+document.addEventListener('pwa-lista', function() {
+    const btn = document.getElementById('btn-offline'), estado = document.getElementById('offline-estado');
+    if (!PWA.soporte.backgroundFetch || document.body.dataset.staff === '1') return;
+    btn.hidden = false;
+    btn.addEventListener('click', async function() {
+        btn.disabled = true;
+        await PWA.pedirNotificaciones();
+        try {
+            await PWA.descargarCatalogo(function(bajado, total, resultado) {
+                estado.textContent = resultado === 'success' ? 'Listo para usar sin conexión ✅'
+                    : resultado === 'failure' ? 'No se pudo descargar'
+                    : 'Descargando… ' + (total ? Math.round(bajado * 100 / total) + '%' : '');
+            });
+            estado.textContent = 'Descargando… puedes cerrar la app.';
+        } catch (e) { estado.textContent = e.message; }
+        btn.disabled = false;
+    });
+});
+</script>
+{% endblock %}

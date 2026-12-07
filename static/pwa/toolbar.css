@@ -1,0 +1,66 @@
+/* Barra de herramientas / barra de título (Window Controls Overlay). Compartida por las 3 apps. */
+:root {
+  --tb-bg: #ffffff; --tb-fg: #263238; --tb-border: #d5dbe3; --tb-hover: rgba(0, 0, 0, .08);
+  --tb-accent: #dc3545;
+}
+:root[data-tema="dark"], :root[data-bs-theme="dark"] {
+  --tb-bg: #1c2024; --tb-fg: #e8eaed; --tb-border: #2f353b; --tb-hover: rgba(255, 255, 255, .14);
+}
+
+#app-titlebar {
+  position: sticky; top: 0; z-index: 1100;
+  display: flex; align-items: center; gap: 2px;
+  height: 40px; box-sizing: border-box; padding: 0 8px;
+  /* Cada app puede "sangrar" la barra hasta los bordes de su <body> con estas variables. */
+  margin: var(--tb-mt, 0) var(--tb-bleed, 0) var(--tb-mb, 0);
+  background: var(--tb-bg); color: var(--tb-fg); border-bottom: 1px solid var(--tb-border);
+  font: 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif; user-select: none;
+}
+/* Bootstrap (Dulces): la navbar sticky se queda justo debajo de la barra. */
+#app-titlebar ~ .sticky-top { top: 40px; }
+
+#app-titlebar .tb-icon { width: 18px; height: 18px; border-radius: 4px; margin-right: 8px; flex: none; }
+#app-titlebar .tb-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app-titlebar .tb-spacer { flex: 1; min-width: 8px; align-self: stretch; }
+
+#app-titlebar button {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 30px; padding: 0; margin: 0; border: 0; border-radius: 6px;
+  background: transparent; color: inherit; cursor: pointer; flex: none;
+}
+#app-titlebar button:hover:not(:disabled) { background: var(--tb-hover); }
+#app-titlebar button:focus-visible { outline: 2px solid var(--tb-accent); outline-offset: -2px; }
+#app-titlebar button:disabled { opacity: .4; cursor: not-allowed; }
+#app-titlebar button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#app-titlebar button.tb-activo { color: var(--tb-accent); }
+#app-titlebar button.tb-girando svg { animation: tb-giro .8s linear infinite; }
+#app-titlebar .tb-badge {
+  position: absolute; top: 1px; right: 0; min-width: 15px; height: 15px; padding: 0 3px; box-sizing: border-box;
+  border-radius: 8px; background: var(--tb-accent); color: #fff; font-size: 10px; line-height: 15px; text-align: center;
+}
+@keyframes tb-giro { to { transform: rotate(360deg); } }
+
+/* Window Controls Overlay: la barra ocupa el área de la barra de título.
+   Los botones del sistema (minimizar/maximizar/cerrar) quedan fuera de titlebar-area-*. */
+@media (display-mode: window-controls-overlay) {
+  #app-titlebar {
+    position: fixed; margin: 0; border-bottom: 0;
+    left: env(titlebar-area-x, 0); top: env(titlebar-area-y, 0);
+    width: env(titlebar-area-width, 100%); height: env(titlebar-area-height, 40px);
+    -webkit-app-region: drag; app-region: drag;      /* arrastrar la ventana desde la barra */
+  }
+  #app-titlebar button { -webkit-app-region: no-drag; app-region: no-drag; }
+  body { padding-top: env(titlebar-area-height, 40px) !important; }
+  .sticky-top { top: env(titlebar-area-height, 40px) !important; }   /* Bootstrap (Dulces) */
+}
+
+@media (max-width: 520px) { #app-titlebar .tb-title { display: none; } }
+
+#tb-toast {
+  position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px); z-index: 1200;
+  max-width: min(92vw, 420px); padding: 10px 16px; border-radius: 10px;
+  background: #263238; color: #fff; font: 14px/1.35 system-ui, "Segoe UI", sans-serif; text-align: center;
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+}
+#tb-toast.tb-visible { opacity: 1; transform: translate(-50%, 0); }
+:root[data-tema="dark"] #tb-toast, :root[data-bs-theme="dark"] #tb-toast { background: #e8eaed; color: #14171a; }

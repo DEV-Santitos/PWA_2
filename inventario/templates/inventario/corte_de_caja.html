@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block titulo %}Inventario{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Corte de caja / Inventario</h2>
+    <a href="{% url 'inventario:registrar_entrada' %}" class="btn btn-outline-danger">+ Registrar compra/reposición</a>
+</div>
+
+<form method="get" class="row g-2 mb-4 bg-body p-3 rounded shadow-sm">
+    <div class="col-md-4">{{ form.fecha_inicio.label_tag }} {{ form.fecha_inicio }}</div>
+    <div class="col-md-4">{{ form.fecha_fin.label_tag }} {{ form.fecha_fin }}</div>
+    <div class="col-md-4 d-flex align-items-end"><button class="btn btn-danger w-100">Calcular</button></div>
+</form>
+
+{% if resultado %}
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card bg-body shadow-sm"><div class="card-body">
+        <h6 class="text-muted">Ganancia</h6><h4 class="text-success">${{ resultado.ganancia_total }}</h4>
+    </div></div></div>
+    <div class="col-md-3"><div class="card bg-body shadow-sm"><div class="card-body">
+        <h6 class="text-muted">Reinversión</h6><h4 class="text-primary">${{ resultado.reinversion_total }}</h4>
+    </div></div></div>
+    <div class="col-md-3"><div class="card bg-body shadow-sm"><div class="card-body">
+        <h6 class="text-muted">Transferencias pendientes</h6><h4 class="text-warning">${{ resultado.transferencia_pendiente_total }}</h4>
+    </div></div></div>
+    <div class="col-md-3"><div class="card bg-danger text-white shadow-sm"><div class="card-body">
+        <h6>Total en CAJA</h6><h4>${{ resultado.total_en_caja }}</h4>
+    </div></div></div>
+</div>
+
+<div class="table-responsive mb-4">
+<table class="table bg-body">
+    <thead><tr><th>Producto</th><th>Piezas vendidas</th><th>Ganancia</th><th>Reinversión</th></tr></thead>
+    <tbody>
+    {% for pp in resultado.por_producto %}
+        <tr><td>{{ pp.producto.nombre }}</td><td>{{ pp.piezas_vendidas }}</td><td>${{ pp.ganancia }}</td><td>${{ pp.reinversion }}</td></tr>
+    {% empty %}
+        <tr><td colspan="4" class="text-center text-muted py-3">Sin ventas en este periodo.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endif %}
+
+{% if sugeridos %}
+<div class="card bg-body shadow-sm">
+    <div class="card-body">
+        <h5>Sugerido de compra</h5>
+        <table class="table">
+            <thead><tr><th>Producto</th><th>Vendidas</th><th>Restantes</th><th>% restante</th></tr></thead>
+            <tbody>
+            {% for s in sugeridos %}
+                <tr><td>{{ s.producto.nombre }}</td><td>{{ s.piezas_vendidas_periodo }}</td><td>{{ s.piezas_restantes }}</td><td class="text-danger fw-bold">{{ s.porcentaje_restante }}%</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block titulo %}Carrito{% endblock %}
+{% block contenido %}
+<h2 class="mb-4">Tu carrito</h2>
+{% if items %}
+<div class="table-responsive mb-4">
+<table class="table bg-body align-middle">
+    <thead><tr><th>Producto</th><th>Cantidad</th><th>Subtotal</th><th></th></tr></thead>
+    <tbody>
+    {% for item in items %}
+        <tr>
+            <td>{{ item.producto.nombre }}</td>
+            <td>{{ item.cantidad }}</td>
+            <td>${{ item.subtotal }}</td>
+            <td><a href="{% url 'ventas:quitar_del_carrito' item.producto.id %}" class="btn btn-sm btn-outline-danger">Quitar</a></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th colspan="2">Total</th><th>${{ total }}</th><th></th></tr></tfoot>
+</table>
+</div>
+
+<div id="pedido-msg" class="mb-3" style="max-width:500px;"></div>
+<form id="form-pedido" method="post" action="{% url 'ventas:confirmar_compra' %}" class="bg-body p-4 rounded shadow-sm" style="max-width:500px;">
+    {% csrf_token %}
+    <div class="mb-3">
+        <label class="form-label">Tu nombre *</label>
+        <input type="text" name="nombre" class="form-control" required>
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Método de pago *</label>
+        <select name="metodo_pago" id="metodo_pago" class="form-select" required>
+            {% for valor, etiqueta in metodos %}
+                <option value="{{ valor }}">{{ etiqueta }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="mb-3" id="campo_otro" style="display:none;">
+        <label class="form-label">Especifica cómo vas a pagar</label>
+        <input type="text" name="metodo_pago_otro" class="form-control">
+    </div>
+    <button class="btn btn-danger w-100">Confirmar compra</button>
+</form>
+{{ items_json|json_script:"carrito-items" }}
+<script>
+document.getElementById('metodo_pago').addEventListener('change', function() {
+    document.getElementById('campo_otro').style.display = this.value === 'OTRO' ? 'block' : 'none';
+});
+
+// Lo que copian y comparten los botones de la barra: el resumen del carrito.
+window.contenidoCompartible = function() {
+    const filas = [...document.querySelectorAll('table tbody tr')].map(function(tr) {
+        const td = tr.querySelectorAll('td');
+        return '• ' + td[0].textContent.trim() + ' x' + td[1].textContent.trim() + ' — ' + td[2].textContent.trim();
+    });
+    const total = document.querySelector('table tfoot th:nth-child(2)');
+    return {
+        title: 'Mi pedido de dulces',
+        text: ['🛒 Mi carrito de Dulces'].concat(filas, total ? ['Total: ' + total.textContent.trim()] : []).join('\n'),
+        url: location.origin + PWA_URLS.catalogo,
+    };
+};
+
+// Confirmación a prueba de desconexiones (Background Sync). Si el navegador no la
+// admite, el formulario se envía de la forma normal.
+document.getElementById('form-pedido').addEventListener('submit', async function(ev) {
+    if (!window.PWA || !PWA.disponible) return;
+    ev.preventDefault();
+    const f = ev.target, msg = document.getElementById('pedido-msg');
+    const boton = f.querySelector('button');
+    const mostrar = (clase, texto) => {
+        msg.replaceChildren();
+        const d = document.createElement('div'); d.className = 'alert alert-' + clase; d.textContent = texto; msg.append(d);
+    };
+    boton.disabled = true;
+    try {
+        if (!navigator.onLine) await PWA.pedirNotificaciones();   // contextual: hay un gesto del usuario
+        const r = await PWA.enviarPedido({
+            nombre: f.nombre.value.trim(), metodo_pago: f.metodo_pago.value,
+            metodo_pago_otro: f.metodo_pago_otro.value.trim(),
+            items: JSON.parse(document.getElementById('carrito-items').textContent),
+        });
+        if (r.estado === 'enviado') { location.href = r.url; return; }
+        if (r.estado === 'en-cola') {
+            mostrar('warning', 'Sin conexión estable: tu pedido quedó guardado y se enviará solo en cuanto vuelva la red.');
+            f.reset(); return;
+        }
+        mostrar('danger', r.error);
+    } catch (e) {
+        f.submit();   // último recurso: envío tradicional
+        return;
+    }
+    boton.disabled = false;
+});
+</script>
+{% else %}
+<p class="text-muted">Tu carrito está vacío. <a href="{% url 'productos:catalogo' %}">Ver dulces</a></p>
+{% endif %}
+{% endblock %}

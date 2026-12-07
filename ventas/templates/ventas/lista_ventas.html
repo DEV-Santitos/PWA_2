@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block titulo %}Ventas{% endblock %}
+{% block contenido %}
+<h2 class="mb-4">Ventas</h2>
+<div class="table-responsive">
+<table class="table bg-body align-middle">
+    <thead><tr><th>#</th><th>Cliente</th><th>Método</th><th>Estatus</th><th>Total</th><th>Fecha</th><th></th></tr></thead>
+    <tbody>
+    {% for v in ventas %}
+        <tr>
+            <td>{{ v.id }}</td>
+            <td>{{ v.cliente_nombre }}</td>
+            <td>{{ v.get_metodo_pago_display }}{% if v.metodo_pago_otro %} ({{ v.metodo_pago_otro }}){% endif %}</td>
+            <td><span class="badge bg-{% if v.estatus_pago == 'PAGADO' %}success{% else %}warning text-dark{% endif %}">{{ v.get_estatus_pago_display }}</span></td>
+            <td>${{ v.total }}</td>
+            <td>{{ v.fecha|date:"d/m/Y H:i" }}</td>
+            <td>
+                {% if v.metodo_pago == 'TRANSFERENCIA' and v.estatus_pago == 'SIN_PAGAR' %}
+                <a href="{% url 'ventas:marcar_pagada' v.id %}" class="btn btn-sm btn-success">Marcar pagada</a>
+                {% endif %}
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

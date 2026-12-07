@@ -1,0 +1,25 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#dc3545">
+    <title>Sin conexión · Dulces</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f8f9fa; display: flex; min-height: 100vh; margin: 0; align-items: center; justify-content: center; text-align: center; padding: 24px; box-sizing: border-box; }
+        .box { max-width: 380px; }
+        img { width: 96px; height: 96px; }
+        h1 { color: #dc3545; margin-bottom: 8px; }
+        p { color: #555; }
+        button { background: #dc3545; color: #fff; border: 0; padding: 10px 22px; border-radius: 6px; font-size: 16px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <img src="{% static 'pwa/icons/icon192.png' %}" alt="">
+        <h1>Sin conexión</h1>
+        <p>No pudimos cargar esta página. Si ya habías visitado el catálogo, vuelve a él: se muestra la última copia guardada. Los pedidos confirmados sin conexión se envían solos al reconectar.</p>
+        <button onclick="location.reload()">Reintentar</button>
+    </div>
+</body>
+</html>
