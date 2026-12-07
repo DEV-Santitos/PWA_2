@@ -1,0 +1,33 @@
+# Blueprint de Render (opcional: también se puede crear todo desde el panel o con la API/MCP).
+databases:
+  - name: dulces-db
+    plan: free            # ¡Postgres gratis EXPIRA a los 30 días y no tiene respaldos! Para uso real sube a un plan de pago.
+
+services:
+  - type: web
+    name: dulces-app
+    runtime: docker
+    plan: free            # Disco temporal: las fotos subidas se pierden al reiniciar (la base de datos NO, está en Postgres).
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: dulces-db
+          property: connectionString
+      - key: UMBRAL_SUGERIDO_COMPRA
+        value: "20"
+      - key: ADMIN_USERNAME      # propietario inicial (se crea una sola vez)
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: VAPID_PUBLIC_KEY    # python manage.py generar_vapid
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_CONTACT
+        sync: false
